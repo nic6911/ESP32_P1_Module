@@ -1,0 +1,59 @@
+# ESP32-C3 P1 Reader - recommended firmware
+#
+# Exposes the P1 UART as a serial proxy over the ESPHome Native API. Home
+# Assistant's built-in DSMR Smart Meter integration does the parsing, creates
+# the entities and handles optional decryption keys.
+#
+# Board: ESP32-C3 P1 reader hardware
+#   P1 data (RX): GPIO3
+#   P1 +5V / USB-C power
+#   UART: 115200 baud, 8N1, 1700-byte RX buffer
+#
+# Wi-Fi is configured through the fallback access point and captive portal.
+# No secrets.yaml or YAML edit is needed to commission a pre-flashed board.
+#
+# Docs: docs/commissioning-guide.md
+
+esphome:
+  name: p1-reader
+  friendly_name: P1 Reader
+  project:
+    name: nic6911.p1_reader
+    version: "0.1.0"
+
+esp32:
+  board: esp32-c3-devkitm-1
+  framework:
+    type: arduino
+
+logger:
+  baud_rate: 0
+  level: INFO
+
+api:
+
+ota:
+  - platform: esphome
+
+wifi:
+  # Keep the RF power modest: the P1 port may only supply a limited current.
+  output_power: "8.5"
+  ap:
+    ssid: "P1 Reader Setup"
+
+captive_portal:
+
+uart:
+  id: p1_uart
+  rx_pin: GPIO3
+  baud_rate: 115200
+  data_bits: 8
+  parity: NONE
+  stop_bits: 1
+  rx_buffer_size: 1700
+
+serial_proxy:
+  - id: p1_proxy
+    uart_id: p1_uart
+    name: P1 port
+    port_type: TTL

@@ -1,0 +1,130 @@
+# ESP32-C3 P1 Reader - standalone ESPHome fallback firmware
+#
+# This is the classic ESPHome dsmr configuration with a fixed set of sensors.
+# Use it only if you cannot use the recommended serial-proxy firmware together
+# with Home Assistant's DSMR Smart Meter integration, or if you specifically
+# want the values as native ESPHome entities.
+#
+# For the recommended setup see firmware/p1_reader_serial_proxy.yaml and
+# docs/commissioning-guide.md.
+#
+# Board: ESP32-C3 P1 reader hardware
+#   P1 data (RX): GPIO3
+#   UART: 115200 baud, 8N1, 1700-byte RX buffer
+#
+# Compile-time Wi-Fi credentials come from secrets.yaml:
+#   wifi_ssid: "..."
+#   wifi_password: "..."
+#
+# Danish P1 DSMR meters do not need a decryption key. For an encrypted meter,
+# prefer the serial-proxy firmware + Home Assistant DSMR integration, which
+# asks for the key in the UI. Alternatively add `decryption_key: "..."` under
+# `dsmr:` here.
+
+substitutions:
+  device_name: p1-reader
+
+esphome:
+  name: ${device_name}
+  friendly_name: P1 Reader
+
+esp32:
+  board: esp32-c3-devkitm-1
+  framework:
+    type: arduino
+
+logger:
+  baud_rate: 0
+
+api:
+
+ota:
+  - platform: esphome
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  output_power: "8.5"
+  ap:
+    ssid: "P1 Reader Setup"
+
+captive_portal:
+
+uart:
+  baud_rate: 115200
+  rx_pin: GPIO3
+  rx_buffer_size: 1700
+
+dsmr:
+  id: dsmr_instance
+  max_telegram_length: 1700
+
+sensor:
+  - platform: dsmr
+    energy_delivered_lux:
+      name: "Energy Consumed"
+    energy_delivered_tariff1:
+      name: "Energy Consumed Tariff 1"
+    energy_delivered_tariff2:
+      name: "Energy Consumed Tariff 2"
+    energy_returned_lux:
+      name: "Energy Produced"
+    energy_returned_tariff1:
+      name: "Energy Produced Tariff 1"
+    energy_returned_tariff2:
+      name: "Energy Produced Tariff 2"
+    power_delivered:
+      name: "Power Consumed"
+      accuracy_decimals: 3
+    power_returned:
+      name: "Power Produced"
+      accuracy_decimals: 3
+    voltage_l1:
+      name: "Voltage Phase 1"
+    voltage_l2:
+      name: "Voltage Phase 2"
+    voltage_l3:
+      name: "Voltage Phase 3"
+    current_l1:
+      name: "Current Phase 1"
+    current_l2:
+      name: "Current Phase 2"
+    current_l3:
+      name: "Current Phase 3"
+    power_delivered_l1:
+      name: "Power Consumed Phase 1"
+      accuracy_decimals: 3
+    power_delivered_l2:
+      name: "Power Consumed Phase 2"
+      accuracy_decimals: 3
+    power_delivered_l3:
+      name: "Power Consumed Phase 3"
+      accuracy_decimals: 3
+    power_returned_l1:
+      name: "Power Produced Phase 1"
+      accuracy_decimals: 3
+    power_returned_l2:
+      name: "Power Produced Phase 2"
+      accuracy_decimals: 3
+    power_returned_l3:
+      name: "Power Produced Phase 3"
+      accuracy_decimals: 3
+    gas_delivered:
+      name: "Gas Consumed"
+
+text_sensor:
+  - platform: dsmr
+    identification:
+      name: "DSMR Identification"
+    p1_version:
+      name: "DSMR Version"
+  - platform: wifi_info
+    ip_address:
+      name: "P1 Reader IP Address"
+    ssid:
+      name: "P1 Reader Wi-Fi SSID"
+    bssid:
+      name: "P1 Reader Wi-Fi BSSID"
+  - platform: version
+    name: "ESPHome Version"
+    hide_timestamp: true
