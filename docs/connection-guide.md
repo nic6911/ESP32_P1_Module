@@ -17,7 +17,7 @@ meter's P1 port; it does not transmit to the meter.
 2. Most DSMR 5 meters power the reader from P1. Add **USB-C** if the reader
    restarts or Wi-Fi is unstable.
 3. Connect to the **P1 Reader Setup** Wi-Fi and enter your 2.4 GHz Wi-Fi.
-4. Add the reader and **DSMR Smart Meter** integration in Home Assistant.
+4. Add the reader in Home Assistant with the **P1 Reader** integration.
 
 ---
 

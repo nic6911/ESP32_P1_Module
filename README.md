@@ -3,18 +3,39 @@
 An ESP32-C3 reader for the **P1 port** on smart electricity meters. It is a
 compact module that sends the meter's P1 telegrams to Home Assistant over Wi-Fi.
 
-The recommended setup uses a generic ESPHome **serial proxy** firmware and
-Home Assistant's built-in **DSMR Smart Meter** integration. The customer does
-not edit YAML:
+There is **one generic firmware** for every meter. The ESP32 only forwards the
+P1 serial data through an ESPHome serial proxy; the companion Home Assistant
+integration detects the meter and telegram fields automatically.
 
 1. Flash the generic firmware (or use a pre-flashed board).
 2. Join the fallback Wi-Fi hotspot and enter the 2.4 GHz Wi-Fi details.
-3. Add the auto-discovered ESPHome device in Home Assistant.
-4. Add **DSMR Smart Meter**, select the `P1 port` serial proxy and choose
-   **DSMR 5**.
+3. In Home Assistant, add the auto-discovered **P1 Reader** integration.
+4. Done. The meter is detected from its telegram and the right entities are
+   created. No DSMR version selection and no YAML editing.
 
-Parsing, entity creation, CRC checking and optional decryption keys are handled
-by Home Assistant. The ESP32 only forwards the meter's UART.
+The companion integration is
+**[nic6911/ha-p1-reader](https://github.com/nic6911/ha-p1-reader)**.
+
+---
+
+## Why a custom integration?
+
+Home Assistant's built-in **DSMR Smart Meter** integration requires the OBIS
+equipment identifier line (`0-0:96.1.1`) when validating a DSMR 5 meter. The
+validated Danish **Landis+Gyr E360** identifies itself in the telegram header
+(`/LGF5E360`) and does not send `0-0:96.1.1`, so the built-in config flow fails
+with *Failed to communicate*.
+
+Instead of making a different firmware for that meter, the generic serial-proxy
+firmware stays unchanged and the custom **P1 Reader** integration handles:
+
+- Meter detection from the `/XXXZ...` header (vendor, model, DSMR version)
+- Any plaintext DSMR P1 telegram fields, regardless of meter brand
+- CRC validation and ignoring corrupted telegrams
+- Automatic creation of only the sensors present in the telegram
+- Reconnects when the ESP32 reboots or Wi-Fi drops
+
+---
 
 ## Disclaimer
 
@@ -57,10 +78,10 @@ See **[Port activation and keys](docs/port-activation-and-keys.md)**.
 
 - ESP32-C3 with Wi-Fi, USB-C and P1-port power
 - P1 UART on RX GPIO3, 115200 8N1, 1700-byte receive buffer
-- Generic ESPHome `serial_proxy` firmware: no meter-specific YAML
-- Home Assistant DSMR integration creates only the entities your meter sends
+- One generic ESPHome `serial_proxy` firmware: no per-meter firmware
+- Companion P1 Reader integration auto-detects meter and telegram fields
 - No decryption key needed for Danish P1 DSMR meters
-- Optional standalone ESPHome `dsmr` fallback configuration
+- No YAML editing for customers
 
 ---
 
@@ -88,18 +109,18 @@ Wiring and P1 pinout: **[Connection guide](docs/connection-guide.md)**.
    sufficient.
 4. On your phone or computer, join the Wi-Fi network **P1 Reader Setup** and
    enter your 2.4 GHz Wi-Fi details in the captive portal.
-5. In Home Assistant, add the discovered **P1 Reader** ESPHome device.
-6. Add the **DSMR Smart Meter** integration and choose:
-   - Serial port: **P1 port** (the ESPHome serial proxy)
-   - DSMR version: **DSMR 5**
-7. Done. Entities appear after the first valid telegram.
+5. In Home Assistant, install the
+   [P1 Reader integration](https://github.com/nic6911/ha-p1-reader) and add the
+   auto-discovered **P1 Reader** (or enter its host/IP manually).
+6. Done. The integration detects the meter and creates the entities after the
+   first valid telegram.
 
 Full instructions, requirements and troubleshooting:
 **[Commissioning guide](docs/commissioning-guide.md)**.
 
-Requirements: **Home Assistant 2026.6 or newer** (DSMR over ESPHome serial
-proxies) and **ESPHome 2026.3 or newer** (`serial_proxy`). Tested with Home
-Assistant 2026.12.2 and ESPHome 2026.10.2.
+Requirements: **Home Assistant 2026.6 or newer** (ESPHome serial proxies) and
+**ESPHome 2026.3 or newer** (`serial_proxy`). Tested with Home Assistant
+2026.12.2 and ESPHome 2026.10.2.
 
 ---
 
@@ -118,21 +139,20 @@ ESP32_P1_Module/
     schematic.png
     Schematics.PDF
   firmware/
-    p1_reader_serial_proxy.yaml   # recommended generic firmware
-    p1_esp32_standalone.yaml      # optional fallback with built-in ESPHome dsmr
+    p1_reader_serial_proxy.yaml   # the single generic firmware
+    README.md
 ```
+
+Companion Home Assistant integration:
+[nic6911/ha-p1-reader](https://github.com/nic6911/ha-p1-reader)
 
 ---
 
 ## Firmware
 
-- **Recommended:** [firmware/p1_reader_serial_proxy.yaml](firmware/p1_reader_serial_proxy.yaml)
-  exposes the P1 UART as an ESPHome serial proxy. Wi-Fi is configured through
-  the captive portal, so the same firmware can be pre-flashed for every
-  customer.
-- **Fallback:** [firmware/p1_esp32_standalone.yaml](firmware/p1_esp32_standalone.yaml)
-  uses the classic ESPHome `dsmr` component with fixed sensors. It needs
-  compile-time Wi-Fi credentials in `secrets.yaml`.
+[firmware/p1_reader_serial_proxy.yaml](firmware/p1_reader_serial_proxy.yaml)
+exposes the P1 UART as an ESPHome serial proxy. Wi-Fi is configured through the
+captive portal, so the same firmware can be pre-flashed for every customer.
 
 Build and flash from source:
 
@@ -141,7 +161,8 @@ esphome run firmware/p1_reader_serial_proxy.yaml
 ```
 
 From Linux/WSL, run ESPHome from a local copy of the `firmware` directory so
-build files do not end up in OneDrive.
+build files do not end up in OneDrive. See
+[firmware/README.md](firmware/README.md) for build details.
 
 ---
 

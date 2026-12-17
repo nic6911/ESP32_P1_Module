@@ -1,15 +1,16 @@
 # Commissioning an ESP32 P1 Reader in Home Assistant
 
-This guide sets up the ESP32-C3 P1 reader with **Home Assistant's built-in
-DSMR Smart Meter integration**. The reader forwards the meter's P1 serial data
-through ESPHome; Home Assistant does the parsing and creates the entities.
+This guide sets up the ESP32-C3 P1 reader with the companion **P1 Reader**
+integration: [nic6911/ha-p1-reader](https://github.com/nic6911/ha-p1-reader).
 
-**No YAML editing is required for the customer.** The board comes with generic
-firmware (or can be flashed once with the file in `firmware/`).
+The reader runs one generic ESPHome **serial-proxy** firmware and forwards the
+meter's P1 serial data to Home Assistant. The integration detects the meter
+from its telegram and creates the matching entities. **No YAML editing, no
+per-meter firmware and no manual DSMR version selection are required.**
 
 > **Tested target:** Danish smart meters with a P1 RJ12 port speaking
-> DSMR/ESMR 5, validated on a **Landis+Gyr E360** (`LGF5E360`). Other meter types
-> and ports are described in [Meter compatibility](meter-compatibility.md).
+> DSMR/ESMR 5, validated on a **Landis+Gyr E360** (`LGF5E360`). Other meter
+> types and ports are described in [Meter compatibility](meter-compatibility.md).
 
 ---
 
@@ -17,7 +18,8 @@ firmware (or can be flashed once with the file in `firmware/`).
 
 | Item | Requirement |
 |---|---|
-| Home Assistant | **2026.6 or newer** for DSMR over ESPHome serial proxies (tested on 2026.12.2) |
+| Home Assistant | **2026.6 or newer** (ESPHome serial proxies; tested on 2026.12.2) |
+| Integration | [P1 Reader](https://github.com/nic6911/ha-p1-reader) (HACS custom repository or manual copy) |
 | ESPHome firmware | Generic serial-proxy firmware, built with ESPHome 2026.3+ (tested on 2026.10.2) |
 | Meter | RJ12 **P1 port** speaking DSMR/ESMR 5 |
 | Wi-Fi | **2.4 GHz** network reachable at the meter |
@@ -79,13 +81,11 @@ esphome run p1_reader_serial_proxy.yaml
 Connect the board over USB-C (COM port) when prompted. On first boot it starts
 its own Wi-Fi access point because no Wi-Fi credentials are compiled in.
 
-During development a build was validated with ESPHome 2026.10.2:
+Validated with ESPHome 2026.10.2:
 
 - Configuration valid and compiled for `esp32-c3-devkitm-1`
 - RAM: about 32 %
 - Flash: about 49 %
-
-> The P1 cable may stay connected while flashing over USB-C.
 
 ### Connect to the meter
 
@@ -117,50 +117,53 @@ Assistant via mDNS.
 
 ---
 
-## Step 5 — Add the reader to Home Assistant
+## Step 5 — Install the P1 Reader integration
 
-1. In Home Assistant go to **Settings → Devices & services**.
-2. Home Assistant normally shows a discovered **ESPHome** device named
-   **P1 Reader**. Choose **Add / Configure**.
-3. If it is not discovered, choose **Add integration → ESPHome** and enter
-   `p1-reader.local` (or the reader's IP address), port `6053`. The generic
-   firmware has no API encryption key.
-4. Wait until the ESPHome device is loaded. The P1 module itself has no user
-   entities to configure; it only provides the serial port.
+Install [nic6911/ha-p1-reader](https://github.com/nic6911/ha-p1-reader) in
+Home Assistant:
+
+- **HACS:** add `https://github.com/nic6911/ha-p1-reader` as a custom
+  integration repository, install **P1 Reader**, and restart Home Assistant.
+- **Manual:** copy `custom_components/p1_reader` to `config/custom_components/`
+  and restart Home Assistant.
+
+The integration only needs to be installed once per Home Assistant instance.
 
 ---
 
-## Step 6 — Add the DSMR Smart Meter integration
+## Step 6 — Add the P1 Reader
 
-1. Go to **Settings → Devices & services → Add integration**.
-2. Search for **DSMR Smart Meter**.
-3. In the serial port list, select **P1 port** under **Serial proxies**
-   (shown as belonging to the P1 Reader ESPHome device).
-4. Choose **DSMR version: DSMR 5**.
-5. Submit and wait for the first telegram. Home Assistant validates the
-   connection and meter ID, then creates the entities.
+1. Make sure the reader is powered and connected to its Wi-Fi and the P1 port.
+2. Home Assistant normally discovers the reader automatically via ESPHome
+   zeroconf. Click **Configure** and confirm with **Submit**.
+3. If it is not discovered, go to **Settings → Devices & services → Add
+   integration → P1 Reader** and enter the host (`p1-reader.local`) or its IP
+   address.
+4. The integration opens the ESPHome serial proxy, waits for the first valid
+   telegram, detects the meter (for example **Landis+Gyr E360**, DSMR 5) and
+   creates the entities.
 
-If the serial proxy port is not listed:
-
-- Make sure the ESPHome device is online and loaded in Home Assistant.
-- Refresh the serial port list, or reload the ESPHome integration.
-- Confirm Home Assistant is on 2026.6 or newer.
-
-No decryption key is requested for DSMR 5 meters.
+You do **not** need to add Home Assistant's built-in **DSMR Smart Meter**
+integration, choose a DSMR version, or enter a key for a Danish P1 meter. In
+fact the built-in DSMR integration rejects this E360 telegram because E360 does
+not send the `0-0:96.1.1` equipment identifier line; the custom integration
+uses the telegram header instead.
 
 ### What you should see
 
-Within a few seconds the DSMR device appears with entities that match what the
-meter actually sends, for example:
+Within a few seconds a **P1 Meter** device appears with entities that match
+what the meter actually sends, for example:
 
-- Energy consumed / produced, total and tariff registers
+- Energy consumed / produced
+- Reactive energy consumed / produced
 - Power consumed / produced
-- Voltage and current per phase
-- Power per phase (on polyphase meters)
-- Gas / water / heat if exposed through the meter's M-Bus channels
-  (these values often update only every 5 minutes)
+- Power consumed / produced per phase
+- Voltage per phase
+- Current per phase
+- Frequency, if present
 
-Fields the meter does not send are simply not created.
+Fields the meter does not send are simply not created. The device page shows
+the detected manufacturer and model.
 
 ---
 
@@ -168,8 +171,8 @@ Fields the meter does not send are simply not created.
 
 Go to **Settings → Dashboards → Energy** and add:
 
-- Grid consumption: the meter's total energy consumed sensor
-- Return to grid: energy produced sensor (if you have solar or export)
+- Grid consumption: `P1 Meter Energy Consumed`
+- Return to grid: `P1 Meter Energy Produced` (if you have solar or export)
 
 Use the kWh sensors, not the power sensors.
 
@@ -179,14 +182,14 @@ Use the kWh sensors, not the power sensors.
 
 | Symptom | Likely cause | What to do |
 |---|---|---|
-| DSMR config flow says **cannot communicate** | P1 port closed, wrong cable, wrong meter version, or no telegrams | Check P1 activation with netselskab; confirm meter version `DSMR 5`; check cable is in the P1 port and pushed in fully |
-| No serial proxy port in DSMR | ESPHome device not added/online | Add/reload the ESPHome device; reload the ESPHome integration; refresh the port list |
+| Integration says **no valid P1 telegram received** | P1 port closed, wrong cable, no power, or meter not sending | Check P1 activation with netselskab; confirm cable is in the P1 port and fully seated; check meter display; try USB-C power |
+| No serial proxy found | Wrong firmware or device not running | Flash `firmware/p1_reader_serial_proxy.yaml`; check the ESPHome device is online |
 | Reader keeps rebooting or dropping Wi-Fi | P1 port cannot supply enough current | Connect USB-C; move closer to Wi-Fi or improve signal |
 | Some entities are missing | Meter does not send those OBIS fields | Normal; only fields present in the telegram are created |
-| Gas/water readings do not change | Submeter updates are slow | Danish/Dutch P1 submeter values typically update every 5 minutes; wait and check |
-| Values look wrong or entities are unavailable | Wrong DSMR version or port settings | Reconfigure the DSMR integration and ensure **DSMR 5** is selected |
+| Entities show unavailable | ESP32 offline or telegrams stopped | Check Wi-Fi, power and the P1 connection; the integration reconnects automatically |
+| "Encrypted P1 frames" error | Meter sends encrypted DLMS/HAN frames | This integration currently supports plaintext DSMR P1 meters only |
+| Built-in DSMR Smart Meter fails | E360 has no `0-0:96.1.1` line | Use the P1 Reader integration; remove any built-in DSMR entry using the same serial port |
 | Works only once after a meter change/reboot | P1 port may have been disabled | Ask netselskab to re-enable the P1 port |
-| Home Assistant version too old | Serial proxies need HA 2026.6+ | Update Home Assistant and ESPHome add-on |
 
 Live logs from the reader (over the network) can be viewed with:
 
@@ -195,13 +198,3 @@ esphome logs p1_reader_serial_proxy.yaml --device p1-reader.local
 ```
 
 (Or use the ESPHome device page in Home Assistant.)
-
----
-
-## Fallback: standalone ESPHome firmware
-
-If you cannot use Home Assistant's DSMR integration or want native ESPHome
-entities, use `firmware/p1_esp32_standalone.yaml`. It uses the built-in ESPHome
-`dsmr` component with fixed sensors and requires Wi-Fi credentials in
-`secrets.yaml` at build time. The recommended serial-proxy setup above is the
-zero-YAML customer path.

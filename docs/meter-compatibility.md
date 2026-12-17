@@ -30,7 +30,7 @@ ports. The port name and physical connector matter.
 
 | Meter | Interface | Result |
 |---|---|---|
-| **Landis+Gyr E360** (`LGF5E360`) | RJ12 P1 | **Validated** with Home Assistant DSMR integration. Reports three-phase power, voltage and current, plaintext, no key. |
+| **Landis+Gyr E360** (`LGF5E360`) | RJ12 P1 | **Validated** with the P1 Reader integration. Reports three-phase power, voltage and current, plaintext, no key. The telegram identifies itself in the header but has no `0-0:96.1.1` equipment identifier line. |
 
 ### Expected / reported compatible (validate before promising)
 
@@ -65,9 +65,18 @@ provide a compatible P1 port, but have not been tested with this board yet:
 - **Update rate**: DSMR 5 meters often send every second. The Danish industry
   standard requires at least every 10 seconds for newer meters; the actual rate
   depends on the meter and grid company.
-- **Encryption**: Danish P1 DSMR telegrams in scope are plaintext; no key is
+- **Meter detection**: the P1 Reader integration reads the telegram header
+  (`/LGF5E360` for the E360) and detects vendor, model and DSMR version. No
+  manual DSMR version selection is needed, and no per-meter firmware exists.
+- **Plaintext**: Danish P1 DSMR telegrams in scope are plaintext; no key is
   needed. The encrypted path in Denmark is the DLMS/COSEM HAN interface, which
-  this reader does not support.
+  this reader does not support. Encrypted P1 frames are detected and reported
+  as unsupported by the current integration.
+- **Built-in DSMR integration**: Home Assistant's built-in DSMR Smart Meter
+  config flow requires the `0-0:96.1.1` equipment identifier line. The E360
+  does not send that line, so the built-in integration reports "Failed to
+  communicate". Use the P1 Reader integration instead; it parses the same
+  telegram using the header identification.
 - **P1 activation**: the port may be closed from the factory. Contact your
   **netselskab** to open it. See
   [Port activation and keys](port-activation-and-keys.md).
@@ -76,17 +85,17 @@ provide a compatible P1 port, but have not been tested with this board yet:
 
 ## Other DSMR markets (secondary)
 
-The recommended firmware is protocol-agnostic: it just proxies the UART, and
-Home Assistant's DSMR integration supports several countries/variants. The
-hardware is the same Dutch-style RJ12 P1 reader.
+The firmware is protocol-agnostic: it just proxies the UART. The P1 Reader
+integration parses plaintext DSMR P1 telegrams from the OBIS lines and header;
+it does not care which country variant produced them, as long as the standard
+OBIS codes are used. The hardware is the same RJ12 P1 reader.
 
-| Market | HA DSMR version | Key? | Notes |
-|---|---|---|---|
-| Netherlands | `5`, `4`, `2.2` | No | P1 plaintext. DSMR 2.2/3 use 9600 7E1; USB-C power likely required. |
-| Belgium | `5B` | No | eMUCS-P1; P1 port must be activated by the DSO (Fluvius, Sibelga, ORES, RESA, …). |
-| Luxembourg | `MSn` (encrypted Smarty) / `5L` (unencrypted) | Encrypted Smarty only | 32-character per-meter key from the DSO; HA DSMR asks for it in the UI. |
-| Sweden | `5S` | No | RJ12 HAN-P1; not validated with this board. |
+| Market | Notes |
+|---|---|
+| Netherlands | P1 plaintext. DSMR 2.2/3 use 9600 7E1; USB-C power likely required and the current integration opens the port at 115200 8N1. DSMR 4/5 at 115200 8N1. |
+| Belgium | eMUCS-P1 plaintext; P1 port must be activated by the DSO (Fluvius, Sibelga, ORES, RESA, …). Some Belgian-specific OBIS fields (capacity tariff) are not mapped yet. |
+| Luxembourg | Encrypted Smarty meters need decryption; not supported by the current integration. |
+| Sweden | RJ12 HAN-P1; not validated with this board/integration. |
 
-These variants are supported by Home Assistant's DSMR integration, not
-specifically validated with this board. Documentation and support focus on
-Danish P1 meters.
+These variants are not specifically validated with this board. Documentation
+and support focus on Danish P1 meters.

@@ -58,10 +58,10 @@ Processes change; always check your own netselskab's current page.
 
 - Plaintext DSMR/ESMR 5 telegrams.
 - **No encryption key and no authentication key are needed.**
-- Example: the validated **Landis+Gyr E360** works in Home Assistant with
-  DSMR version `DSMR 5` and no key.
-- In Home Assistant, the DSMR integration will not ask for a key when you select
-  DSMR 5.
+- Example: the validated **Landis+Gyr E360** works with the **P1 Reader**
+  integration and no key. The integration detects the meter and its DSMR
+  telegram fields automatically.
+- The integration does not ask for a key for plaintext P1 meters.
 
 ### Danish HAN port / DLMS-COSEM meters (not supported by this reader)
 
@@ -85,10 +85,11 @@ from the **netselskab** along with activation of the HAN port.
 
 ### When is a key needed on this hardware?
 
-Only if you use the reader in another market with an **encrypted DSMR P1
-variant** (for example a Luxembourg Smarty meter using HA's `MSn` variant) —
-Home Assistant's DSMR integration will then ask for the 32-character
-hexadecimal key in its setup flow. This is not part of the Danish P1 target.
+Encrypted DSMR P1 variants (for example a Luxembourg Smarty meter or a
+DLMS/HAN meter) are detected by the integration when they send binary DLMS
+frames, but they are **not supported yet** — the current integration reports a
+clear "encrypted P1 frames" error instead of decrypting them. This is not part
+of the Danish P1 target.
 
 ---
 
@@ -98,4 +99,4 @@ hexadecimal key in its setup flow. This is not part of the Danish P1 target.
 - [ ] P1 port is activated by your **netselskab** (if it was closed).
 - [ ] No decryption key for Danish P1 DSMR.
 - [ ] Reader connected to P1; USB-C added if power is unstable.
-- [ ] Home Assistant 2026.6+ and DSMR version **DSMR 5**.
+- [ ] Home Assistant 2026.6+ and the **P1 Reader** integration installed.
