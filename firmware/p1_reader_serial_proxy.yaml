@@ -40,6 +40,8 @@ wifi:
   output_power: "8.5"
   ap:
     ssid: "P1 Reader Setup"
+    # Start the setup hotspot quickly on first boot (default is 90 seconds).
+    ap_timeout: 5s
 
 captive_portal:
 

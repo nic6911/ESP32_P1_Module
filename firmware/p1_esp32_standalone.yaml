@@ -47,6 +47,7 @@ wifi:
   output_power: "8.5"
   ap:
     ssid: "P1 Reader Setup"
+    ap_timeout: 5s
 
 captive_portal:
 

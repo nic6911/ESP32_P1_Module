@@ -100,8 +100,8 @@ Details and pinout: [Connection guide](connection-guide.md).
 
 ## Step 4 — Configure Wi-Fi (no YAML)
 
-The generic firmware has no Wi-Fi credentials compiled in. On first boot it
-creates an open access point:
+The generic firmware has no Wi-Fi credentials compiled in. On first boot the
+setup hotspot starts within a few seconds:
 
 1. On a phone or laptop, connect to Wi-Fi **P1 Reader Setup**.
 2. The captive portal normally opens automatically. If not, open
